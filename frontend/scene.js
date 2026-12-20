@@ -360,7 +360,7 @@ const FINISH = { // vignette, film grain and a little lift, in one pass
 const SHOTS = [
   { cam: [-11.6, 1.75, 11.5], look: [-9.2, 3.3, -8], camN: [-9.6, 1.8, 14], lookN: [-6.6, 4.2, -6], fog: .0155, t1: -1, t2: 0, lamp: "SAFE" },
   { cam: [-1.5, 13.5, 25], look: [-1, 1.5, -16], camN: [0, 17, 33], lookN: [0, 3.4, -14], fog: .0125, t1: -8, t2: 0, lamp: "SAFE" },
-  { cam: [-3.6, 2.75, 3], look: [-9.5, 3.1, -30], camN: [-3.6, 2.9, 4], lookN: [-6, 1.6, -30], fog: .031, t1: -50, t2: 0, lamp: "AT_RISK" },
+  { cam: [-4.5, 2.6, 3], look: [-9.5, 3.1, -30], camN: [-3.6, 2.9, 4], lookN: [-6, 1.6, -30], fog: .031, t1: -36, t2: 0, lamp: "AT_RISK" },
   { cam: [1.9, 3, 10.5], look: [3.2, 3.4, -24], camN: [2.6, 3, 13], lookN: [4.8, 4.6, -24], fog: .0185, t1: -60, t2: -34, lamp: "MISSED" },
   { cam: [.9, 2.7, .6], look: [1.2, 2.9, -14], camN: [-1.1, 2.9, 6], lookN: [-1.5, 2.2, -14], fog: .019, t1: -120, t2: 0, lamp: "SAFE" },
 ];

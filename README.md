@@ -4,6 +4,10 @@
 
 Built for the WeMakeDevs x AWS Winter Hacks hackathon.
 
+![The Fog Mode landing page: a train's headlights in the fog beside the Kanpur Central station board](docs/hero.jpg)
+
+![A missed connection: train 1 has arrived 25 minutes late and train 2 is leaving into the fog](docs/missed.jpg)
+
 ## The problem
 
 Every winter, dense fog across north India makes trains run late. If your trip has one train, you wait. If it has two, a 20-minute delay on the first can cost you the second, and you often find out on the platform.
