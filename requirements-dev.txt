@@ -1,0 +1,4 @@
+boto3
+moto[dynamodb,sns,sqs]
+playwright
+pytest

@@ -1,0 +1,134 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Fog Mode - connection-risk alerts for winter train trips
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Description: Address that receives alerts. SNS sends it a confirmation link first.
+    AllowedPattern: "[^@\\s]+@[^@\\s]+\\.[^@\\s]+"
+    ConstraintDescription: must be an email address
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    MemorySize: 256
+    CodeUri: src/
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref TripsTable
+        TRAIN_PROVIDER: simulated
+
+Resources:
+  TripsTable:
+    Type: AWS::DynamoDB::Table
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: trip_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: trip_id, KeyType: HASH }
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+
+  AlertEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # frontend/ is mounted at /opt, so the API serves the page itself: one HTTPS
+  # origin and no public bucket.
+  FrontendLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      ContentUri: frontend/
+      CompatibleRuntimes: [python3.12]
+      RetentionPolicy: Delete
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.handler
+      Timeout: 10
+      Layers: [!Ref FrontendLayer]
+      LoggingConfig:
+        LogGroup: !Ref ApiLogs
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins: ["*"]
+          AllowMethods: [GET, POST]
+          AllowHeaders: [content-type]
+          MaxAge: 300
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt TripsTable.Arn
+
+  CheckerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: checker.handler
+      Timeout: 30 # must stay below CLAIM_SECONDS in src/checker.py
+      LoggingConfig:
+        LogGroup: !Ref CheckerLogs
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AlertTopic
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0 # the next scheduled run is the retry
+      Events:
+        EveryMinute:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 minute)
+            Description: Re-check every active trip
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan, dynamodb:UpdateItem]
+              Resource: !GetAtt TripsTable.Arn
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref AlertTopic
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Properties:
+      RetentionInDays: 14
+
+  CheckerLogs:
+    Type: AWS::Logs::LogGroup
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Properties:
+      RetentionInDays: 14
+
+Outputs:
+  AppUrl:
+    Description: The live app and API base URL
+    Value: !GetAtt ApiFunctionUrl.FunctionUrl
+  TableName:
+    Value: !Ref TripsTable
+  TopicArn:
+    Value: !Ref AlertTopic
+  ApiLogGroup:
+    Value: !Ref ApiLogs
+  CheckerLogGroup:
+    Value: !Ref CheckerLogs
+  CheckerFunctionName:
+    Value: !Ref CheckerFunction
